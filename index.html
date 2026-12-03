@@ -2,12 +2,8 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-
-<meta name="viewport" 
-content="width=device-width, initial-scale=1, viewport-fit=cover">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UKS BANIN</title>
-
 <style>
 * {
     margin: 0;
@@ -22,26 +18,313 @@ html, body {
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 /* Tinggi dinamis anti mentok Android */
 iframe {
     width: 100%;
-    height: 100dvh; /* ini kuncinya */
+    height: 100dvh;
     min-height: 100%;
     border: none;
     display: block;
+}
+
+/* Overlay Live Camera Scanner di Halaman Induk (Bebas Blokir Sandbox Google) */
+#hostScanOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+#hostScanOverlay.show {
+    display: flex;
+}
+
+.scan-card {
+    width: 100%;
+    max-width: 400px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.scan-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.scan-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.scan-sub {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.scan-close {
+    border: none;
+    background: #f1f5f9;
+    color: #334155;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.scan-input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.scan-input-row input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 13px;
+    outline: none;
+}
+
+.scan-input-row input:focus {
+    border-color: #198754;
+}
+
+.scan-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.scan-btn-green {
+    background: #198754;
+    color: #ffffff;
+}
+
+.scan-btn-outline {
+    background: #f8fafc;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 12px;
+}
+
+#hostQrBox {
+    width: 100%;
+    min-height: 240px;
+    background: #0f172a;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+    font-size: 13px;
+    text-align: center;
+}
+
+#hostQrStatus {
+    text-align: center;
+    font-size: 12px;
+    color: #475569;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.scan-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 </style>
 </head>
 
 <body>
 
-<iframe 
-src="https://script.google.com/macros/s/AKfycbyxshSvgaUz2urNhPJyqo_vLndWfU9iOhC0Qs5y3R9CXcgAR3Ldfo6BmTQ2xPUbdVhP/exec"
-allow="camera *; clipboard-read; clipboard-write"
-title="UKS BANIN APP">
+<iframe
+    id="uksAppFrame"
+    src="https://script.google.com/macros/s/AKfycbyxshSvgaUz2urNhPJyqo_vLndWfU9iOhC0Qs5y3R9CXcgAR3Ldfo6BmTQ2xPUbdVhP/exec"
+    allow="camera *; clipboard-read; clipboard-write"
+    title="UKS BANIN APP">
 </iframe>
+
+<!-- Popup Live Camera QR Scanner (Berjalan Langsung di crip76-spec.github.io) -->
+<div id="hostScanOverlay">
+    <div class="scan-card">
+        <div class="scan-head">
+            <div>
+                <div class="scan-title">Scan Kartu UKS Santri</div>
+                <div class="scan-sub">Live Kamera HP atau Scanner USB/Bluetooth</div>
+            </div>
+            <button type="button" class="scan-close" onclick="closeHostScanner()">&times;</button>
+        </div>
+
+        <div class="scan-input-row">
+            <input type="text" id="hostScanInput" placeholder="Scan USB/BT atau ketik SB-0001..."
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitHostCode(this.value); }">
+            <button type="button" class="scan-btn scan-btn-green"
+                onclick="submitHostCode(document.getElementById('hostScanInput').value)">Cari</button>
+        </div>
+
+        <div id="hostQrBox">Menyiapkan kamera...</div>
+        <div id="hostQrStatus">Arahkan kamera belakang ke QR Code Kartu UKS</div>
+
+        <div class="scan-actions">
+            <button type="button" class="scan-btn scan-btn-outline" onclick="startHostCamera()">Mulai Ulang Kamera</button>
+            <button type="button" class="scan-btn scan-btn-outline" onclick="document.getElementById('hostScanFile').click()">Scan via Foto QR</button>
+            <input type="file" id="hostScanFile" style="display:none;" accept="image/*" capture="environment" onchange="scanHostFromFile(this)">
+        </div>
+    </div>
+</div>
+
+<script>
+var hostRequesterWin = null;
+var hostQrInstance = null;
+var hostQrRunning = false;
+var hostQrLibPromise = null;
+var hostScanBusy = false;
+
+function ensureHostQrLib() {
+    if (typeof Html5Qrcode !== 'undefined') return Promise.resolve();
+    if (hostQrLibPromise) return hostQrLibPromise;
+    hostQrLibPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = function () { hostQrLibPromise = null; reject(new Error('Gagal memuat scanner.')); };
+        document.head.appendChild(s);
+    });
+    return hostQrLibPromise;
+}
+
+window.addEventListener('message', function (ev) {
+    if (!ev || !ev.data || typeof ev.data !== 'object') return;
+    if (ev.data.type === 'UKS_BRIDGE_PING') {
+        if (ev.source) ev.source.postMessage({ type: 'UKS_BRIDGE_PONG' }, '*');
+    } else if (ev.data.type === 'UKS_OPEN_SCANNER') {
+        hostRequesterWin = ev.source;
+        openHostScanner();
+    }
+});
+
+function openHostScanner() {
+    hostScanBusy = false;
+    var ov = document.getElementById('hostScanOverlay');
+    var inp = document.getElementById('hostScanInput');
+    var st = document.getElementById('hostQrStatus');
+    ov.classList.add('show');
+    if (inp) { inp.value = ''; setTimeout(function () { inp.focus(); }, 150); }
+    if (st) st.innerText = 'Memuat kamera...';
+
+    ensureHostQrLib().then(function () {
+        startHostCamera();
+    }).catch(function () {
+        document.getElementById('hostQrBox').innerHTML = '<div style="padding:16px;">Gagal memuat library kamera. Gunakan scanner USB atau ketik kode di atas.</div>';
+        if (st) st.innerText = 'Gunakan scanner USB/BT atau ketik kode manual';
+    });
+}
+
+function stopHostCamera() {
+    if (hostQrInstance && hostQrRunning) {
+        hostQrRunning = false;
+        return hostQrInstance.stop().then(function () {
+            try { hostQrInstance.clear(); } catch (e) { }
+        }).catch(function () { });
+    }
+    return Promise.resolve();
+}
+
+function startHostCamera() {
+    var box = document.getElementById('hostQrBox');
+    var st = document.getElementById('hostQrStatus');
+    if (typeof Html5Qrcode === 'undefined') return;
+    stopHostCamera().then(function () {
+        box.innerHTML = '';
+        hostQrInstance = new Html5Qrcode('hostQrBox');
+        hostQrRunning = true;
+        if (st) st.innerText = 'Menyalakan kamera belakang...';
+        hostQrInstance.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            function (decodedText) {
+                if (hostScanBusy) return;
+                hostScanBusy = true;
+                submitHostCode(decodedText);
+            },
+            function () { }
+        ).then(function () {
+            if (st) st.innerText = 'Kamera aktif — arahkan ke QR Kartu UKS';
+        }).catch(function () {
+            hostQrRunning = false;
+            box.innerHTML = '<div style="padding:18px;font-size:12px;">Izin kamera belum aktif di Chrome.<br>Ketuk ikon gembok/pengaturan di samping alamat situs → Izinkan Kamera, atau gunakan <b>Scan via Foto QR</b>.</div>';
+            if (st) st.innerText = 'Izinkan akses kamera atau pilih Scan via Foto QR';
+        });
+    });
+}
+
+function scanHostFromFile(input) {
+    if (!input.files || !input.files[0]) return;
+    var file = input.files[0];
+    input.value = '';
+    var st = document.getElementById('hostQrStatus');
+    if (st) st.innerText = 'Membaca QR dari foto...';
+    ensureHostQrLib().then(stopHostCamera).then(function () {
+        var tmpId = 'hostFileQr_' + Date.now();
+        var d = document.createElement('div');
+        d.id = tmpId;
+        d.style.display = 'none';
+        document.body.appendChild(d);
+        var sc = new Html5Qrcode(tmpId);
+        return sc.scanFile(file, true).then(function (txt) {
+            try { sc.clear(); } catch (e) { }
+            d.remove();
+            submitHostCode(txt);
+        }).catch(function () {
+            try { sc.clear(); } catch (e) { }
+            d.remove();
+            if (st) st.innerText = 'QR tidak terbaca. Pastikan foto QR jelas.';
+        });
+    });
+}
+
+function submitHostCode(rawCode) {
+    var code = String(rawCode || '').trim();
+    if (!code) { hostScanBusy = false; return; }
+    closeHostScanner().then(function () {
+        if (hostRequesterWin) {
+            hostRequesterWin.postMessage({ type: 'UKS_SCAN_RESULT', code: code }, '*');
+        }
+    });
+}
+
+function closeHostScanner() {
+    document.getElementById('hostScanOverlay').classList.remove('show');
+    return stopHostCamera();
+}
+</script>
 
 </body>
 </html>
