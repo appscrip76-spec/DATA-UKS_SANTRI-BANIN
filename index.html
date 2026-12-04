@@ -280,6 +280,47 @@
             display: table-cell !important;
         }
 
+        body.admin-bg .admin-only.admin-mode-badge {
+            display: inline-flex !important;
+        }
+
+        body.admin-bg .navbar-app {
+            border-bottom: 3px solid #198754 !important;
+            box-shadow: 0 4px 18px rgba(25, 135, 84, 0.14) !important;
+        }
+
+        .admin-mode-badge {
+            align-items: center;
+            gap: 3px;
+            background: linear-gradient(135deg, #198754, #15803d);
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(25, 135, 84, 0.28);
+            white-space: nowrap;
+        }
+
+        .admin-avatar-wrap {
+            position: relative;
+            display: inline-flex;
+            cursor: pointer;
+        }
+
+        .admin-online-dot {
+            position: absolute;
+            right: -1px;
+            bottom: -1px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #22c55e;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+        }
+
         body.admin-bg .public-only {
             display: none !important;
         }
@@ -1053,7 +1094,10 @@
                     class="logo-uks me-2 flex-shrink-0"
                     onerror="this.onerror=null;this.src='./icon-192.png'">
                 <div class="d-flex flex-column justify-content-center overflow-hidden">
-                    <div id="navAppName" class="app-title fs-6 lh-1 mb-1">UKS BANIN</div>
+                    <div class="d-flex align-items-center gap-1 mb-1">
+                        <div id="navAppName" class="app-title fs-6 lh-1">UKS BANIN</div>
+                        <span class="admin-only admin-mode-badge" title="Anda sedang login di Mode Admin"><i class="bi bi-shield-check"></i>ADMIN</span>
+                    </div>
                     <small class="text-dark opacity-75 lh-1"
                         style="font-size: 9px; font-weight: 600; white-space: nowrap;">SISTEM MONITORING</small>
                 </div>
@@ -1073,9 +1117,11 @@
                     </div>
 
                     <div class="dropdown admin-only" id="adminDropdown">
-                        <img src="https://placehold.co/100x100/27ae60/ffffff?text=ADM" id="navAdminFoto"
-                            class="admin-avatar cursor-pointer shadow-sm border-success" data-bs-toggle="dropdown"
-                            alt="Admin Profile">
+                        <div class="admin-avatar-wrap" data-bs-toggle="dropdown" title="Menu Admin (Sedang Online)">
+                            <img src="https://placehold.co/100x100/27ae60/ffffff?text=ADM" id="navAdminFoto"
+                                class="admin-avatar cursor-pointer shadow-sm border-success" alt="Admin Profile">
+                            <span class="admin-online-dot"></span>
+                        </div>
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 rounded-4 p-2 glass-card">
                             <li>
                                 <h6 class="dropdown-header small fw-bold">MENU KONTROL</h6>
@@ -1179,52 +1225,59 @@
                 </div>
             </div>
 
-            <!-- Kolom Kanan: Stats Cards (Premium Design) -->
+            <!-- Kolom Kanan: Stats Cards (Seragam 3 Kolom Rapi di HP seperti Admin) -->
             <div class="col-12 col-md-4">
-                <div class="row g-2 mb-2 h-100">
-                    <div class="col-6 col-md-12">
-                        <div class="card-stat card-stat-clickable stat-grad-red p-3 h-100 d-flex flex-row align-items-center justify-content-between shadow-sm"
+                <div class="row g-2 h-100">
+                    <div class="col-4 col-md-12">
+                        <div class="card-stat card-stat-clickable stat-grad-red p-2 p-md-3 h-100 d-flex flex-column flex-md-row align-items-center justify-content-between shadow-sm text-center text-md-start"
                             data-stat-group="all" onclick="toggleStatCardFilter('all')"
                             title="Klik untuk tampilkan semua status pada periode ini">
-                            <div class="lh-1">
+                            <div class="lh-1 mb-2 mb-md-0">
                                 <small
-                                    style="opacity:0.9; font-size:10px; font-weight:700; letter-spacing: 0.5px;">TOTAL
-                                    SAKIT</small>
-                                <h2 class="val-stTotal mt-1">0</h2>
+                                    style="opacity:0.9; font-size:10px; font-weight:700; letter-spacing: 0.5px;"
+                                    class="d-none d-md-block">TOTAL SAKIT</small>
+                                <small
+                                    style="opacity:0.9; font-size:9px; font-weight:700; letter-spacing: 0.5px;"
+                                    class="d-md-none">SAKIT</small>
+                                <h2 class="val-stTotal mt-1 mb-0 fw-bold">0</h2>
                             </div>
                             <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                                style="width: 42px; height: 42px;">
-                                <i class="bi bi-clipboard-pulse fs-4 text-white"></i>
+                                style="width: 36px; height: 36px;">
+                                <i class="bi bi-clipboard-pulse fs-5 text-white"></i>
                             </div>
                         </div>
                     </div>
-                    <div class="col-6 col-md-12">
-                        <div class="card-stat card-stat-clickable stat-grad-orange p-3 h-100 d-flex flex-row align-items-center justify-content-between shadow-sm"
+                    <div class="col-4 col-md-12">
+                        <div class="card-stat card-stat-clickable stat-grad-orange p-2 p-md-3 h-100 d-flex flex-column flex-md-row align-items-center justify-content-between shadow-sm text-center text-md-start"
                             data-stat-group="Istirahat" onclick="toggleStatCardFilter('Istirahat')"
                             title="Klik untuk filter santri status Istirahat">
-                            <div class="lh-1">
+                            <div class="lh-1 mb-2 mb-md-0">
                                 <small
-                                    style="opacity:0.9; font-size:10px; font-weight:700; letter-spacing: 0.5px;">ISTIRAHAT</small>
-                                <h2 class="val-stIstirahat mt-1">0</h2>
+                                    style="opacity:0.9; font-size:10px; font-weight:700; letter-spacing: 0.5px;"
+                                    class="d-none d-md-block">ISTIRAHAT</small>
+                                <small
+                                    style="opacity:0.9; font-size:9px; font-weight:700; letter-spacing: 0.5px;"
+                                    class="d-md-none">REHAT</small>
+                                <h2 class="val-stIstirahat mt-1 mb-0 fw-bold">0</h2>
                             </div>
                             <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                                style="width: 42px; height: 42px;">
-                                <i class="bi bi-house-door fs-4 text-white"></i>
+                                style="width: 36px; height: 36px;">
+                                <i class="bi bi-house-door fs-5 text-white"></i>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12">
-                        <div class="card-stat card-stat-clickable stat-grad-green p-3 h-100 d-flex flex-row align-items-center justify-content-between shadow-sm"
+                    <div class="col-4 col-md-12">
+                        <div class="card-stat card-stat-clickable stat-grad-green p-2 p-md-3 h-100 d-flex flex-column flex-md-row align-items-center justify-content-between shadow-sm text-center text-md-start"
                             data-stat-group="Masuk" onclick="toggleStatCardFilter('Masuk')"
                             title="Klik untuk filter santri status Masuk / Sembuh / Pulang">
-                            <div class="lh-1">
+                            <div class="lh-1 mb-2 mb-md-0">
                                 <small
                                     style="opacity:0.9; font-size:10px; font-weight:700; letter-spacing: 0.5px;">MASUK</small>
-                                <h2 class="val-stMasuk mt-1">0</h2>
+                                <h2 class="val-stMasuk mt-1 mb-0 fw-bold">0</h2>
                             </div>
                             <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                                style="width: 42px; height: 42px;">
-                                <i class="bi bi-check-circle fs-4 text-white"></i>
+                                style="width: 36px; height: 36px;">
+                                <i class="bi bi-check-circle fs-5 text-white"></i>
                             </div>
                         </div>
                     </div>
@@ -1232,18 +1285,18 @@
             </div>
         </div>
 
-        <!-- Sering Periksa & Teks Berjalan (HILANG SAAT LOGIN ADMIN) -->
+        <!-- Sering Periksa / Kehadiran Petugas & Teks Berjalan (HILANG SAAT LOGIN ADMIN) -->
         <div class="row g-3 mb-4 no-print justify-content-center">
-            <!-- Kolom Kiri: Sering Periksa & Teks Berjalan -->
-            <div class="col-12 col-md-6 flex-column gap-3 public-only" id="leftPublicCol">
+            <!-- Kolom Kiri: Sering Periksa / Kehadiran Petugas & Teks Berjalan -->
+            <div class="col-12 col-lg-10 flex-column gap-3 public-only mx-auto" id="leftPublicCol">
 
-                <!-- Daftar Sering Periksa -->
-                <div class="glass-card p-3 rounded-4 flex-grow-1 d-flex flex-column">
+                <!-- Daftar Sering Periksa (GLOBAL) - MUNCUL SAAT TAB DATA SANTRI -->
+                <div id="publicSeringPeriksa" class="glass-card p-3 rounded-4 flex-grow-1 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="fw-bold m-0 small text-dark opacity-75"><i
                                 class="bi bi-activity me-2 text-primary"></i>Sering Periksa</h6>
                         <select id="cardFilterMonth"
-                            class="form-select form-select-sm w-auto border-0 bg-light py-0 px-2 text-secondary fw-bold rounded-pill bg-opacity-75"
+                            class="form-select form-select-sm w-auto border-0 bg-light py-0 ps-2 pe-4 text-secondary fw-bold rounded-pill bg-opacity-75"
                             style="font-size: 0.75rem; cursor:pointer;" onchange="syncCardMonthPatients(this.value)">
                             <option value="">Semua Bulan</option>
                             <option value="01">Januari</option>
@@ -1261,6 +1314,35 @@
                         </select>
                     </div>
                     <div id="topPatientsList" class="d-flex flex-column gap-2"
+                        style="max-height: 200px; overflow-y: auto; overflow-x: hidden;">
+                        <small class="text-muted text-center py-2" style="font-size: 0.7rem;">Memuat...</small>
+                    </div>
+                </div>
+
+                <!-- Kehadiran Petugas (GLOBAL) - MUNCUL SAAT TAB ABSEN PETUGAS -->
+                <div id="publicKehadiranPetugas" class="glass-card p-3 rounded-4 flex-grow-1 flex-column" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold m-0 small text-dark opacity-75"><i
+                                class="bi bi-person-badge me-2 text-success"></i>Kehadiran Petugas</h6>
+                        <select id="cardFilterMonthAbsen"
+                            class="form-select form-select-sm w-auto border-0 bg-light py-0 ps-2 pe-4 text-secondary fw-bold rounded-pill bg-opacity-75"
+                            style="font-size: 0.75rem; cursor:pointer;" onchange="syncCardMonthOfficers(this.value)">
+                            <option value="">Semua Bulan</option>
+                            <option value="01">Januari</option>
+                            <option value="02">Februari</option>
+                            <option value="03">Maret</option>
+                            <option value="04">April</option>
+                            <option value="05">Mei</option>
+                            <option value="06">Juni</option>
+                            <option value="07">Juli</option>
+                            <option value="08">Agustus</option>
+                            <option value="09">September</option>
+                            <option value="10">Oktober</option>
+                            <option value="11">November</option>
+                            <option value="12">Desember</option>
+                        </select>
+                    </div>
+                    <div id="topOfficersList" class="d-flex flex-column gap-2"
                         style="max-height: 200px; overflow-y: auto; overflow-x: hidden;">
                         <small class="text-muted text-center py-2" style="font-size: 0.7rem;">Memuat...</small>
                     </div>
@@ -1404,7 +1486,7 @@
                         <h6 class="fw-bold m-0 small text-dark opacity-75"><i
                                 class="bi bi-activity me-2 text-primary"></i>Sering Periksa</h6>
                         <select id="cardFilterMonthAdmin"
-                            class="form-select form-select-sm w-auto border-0 bg-light py-0 px-2 text-secondary fw-bold rounded-pill bg-opacity-75"
+                            class="form-select form-select-sm w-auto border-0 bg-light py-0 ps-2 pe-4 text-secondary fw-bold rounded-pill bg-opacity-75"
                             style="font-size: 0.75rem; cursor:pointer;" onchange="syncCardMonthPatients(this.value)">
                             <option value="">Semua Bulan</option>
                             <option value="01">Januari</option>
@@ -1433,7 +1515,7 @@
                         <h6 class="fw-bold m-0 small text-dark opacity-75"><i
                                 class="bi bi-person-badge me-2 text-success"></i>Kehadiran Petugas</h6>
                         <select id="cardFilterMonthAbsenAdmin"
-                            class="form-select form-select-sm w-auto border-0 bg-light py-0 px-2 text-secondary fw-bold rounded-pill bg-opacity-75"
+                            class="form-select form-select-sm w-auto border-0 bg-light py-0 ps-2 pe-4 text-secondary fw-bold rounded-pill bg-opacity-75"
                             style="font-size: 0.75rem; cursor:pointer;" onchange="syncCardMonthOfficers(this.value)">
                             <option value="">Semua Bulan</option>
                             <option value="01">Januari</option>
@@ -3047,16 +3129,22 @@
             activePage = pageName;
             currentTab = pageName === 'dashboard' ? 'santri' : 'petugas';
 
-            // Toggle Admin Cards (Sering Periksa <-> Kehadiran Petugas)
+            // Toggle Kartu Sering Periksa <-> Kehadiran Petugas (Berlaku di Global & Admin)
             var adminSering = document.getElementById('adminSeringPeriksa');
             var adminKehadiran = document.getElementById('adminKehadiranPetugas');
+            var pubSering = document.getElementById('publicSeringPeriksa');
+            var pubKehadiran = document.getElementById('publicKehadiranPetugas');
 
             if (pageName === 'dashboard') {
                 if (adminSering) adminSering.style.display = 'block';
                 if (adminKehadiran) adminKehadiran.style.display = 'none';
+                if (pubSering) pubSering.style.display = 'flex';
+                if (pubKehadiran) pubKehadiran.style.display = 'none';
             } else if (pageName === 'absen') {
                 if (adminSering) adminSering.style.display = 'none';
                 if (adminKehadiran) adminKehadiran.style.display = 'block';
+                if (pubSering) pubSering.style.display = 'none';
+                if (pubKehadiran) pubKehadiran.style.display = 'flex';
             }
 
             if (navEl) {
@@ -3819,7 +3907,53 @@
             fetchAllData(hasValidCache);
             showInstallBanner();
             initMobileBackNavigation();
+            initTabSwipeNavigation();
         });
+
+        // --- SWIPE GESER KANAN/KIRI RINGAN & AMAN (DATA SANTRI <-> ABSEN PETUGAS) ---
+        function initTabSwipeNavigation() {
+            var startX = 0, startY = 0, startTime = 0, tracking = false;
+
+            document.addEventListener('touchstart', function (e) {
+                if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+                // Abaikan jika ada modal, crop overlay, atau SweetAlert terbuka
+                if (document.querySelector('.modal.show, .crop-overlay.show, .swal2-container')) {
+                    tracking = false;
+                    return;
+                }
+                var t = e.target;
+                // Pengaman penuh: abaikan geseran di tabel horizontal, grafik, input, dropdown, dan teks berjalan
+                if (t && t.closest && t.closest('.table-responsive, canvas, input, select, textarea, button, a, .marquee-container')) {
+                    tracking = false;
+                    return;
+                }
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                startTime = Date.now();
+                tracking = true;
+            }, { passive: true });
+
+            document.addEventListener('touchend', function (e) {
+                if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
+                tracking = false;
+                var dx = e.changedTouches[0].clientX - startX;
+                var dy = e.changedTouches[0].clientY - startY;
+                var elapsed = Date.now() - startTime;
+                var absX = Math.abs(dx);
+                var absY = Math.abs(dy);
+
+                // Hanya aktif jika geseran horizontal tegas (>68px), jauh lebih horizontal dari vertikal, dan cepat (<550ms)
+                if (elapsed < 550 && absX >= 68 && absX > absY * 1.8) {
+                    if (dx < 0 && activePage === 'dashboard') {
+                        var tabAbsen = document.getElementById('pills-absen-tab');
+                        if (tabAbsen) showPage('absen', tabAbsen);
+                    } else if (dx > 0 && activePage === 'absen') {
+                        var tabData = document.getElementById('pills-data-tab');
+                        if (tabData) showPage('dashboard', tabData);
+                    }
+                }
+            }, { passive: true });
+        }
 
         // --- NAVIGASI TOMBOL BACK HP (KEMBALI KE TAMPILAN SEBELUMNYA, TIDAK LANGSUNG KELUAR) ---
         var _lastBackExitTap = 0;
