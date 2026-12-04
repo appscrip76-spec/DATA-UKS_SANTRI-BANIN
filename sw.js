@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uks-banin-pwa-v3';
+const CACHE_NAME = 'uks-banin-pwa-v5';
 const APP_SHELL = [
   './',
   './index.html',

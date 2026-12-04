@@ -18,6 +18,7 @@
     <meta name="apple-mobile-web-app-title" content="UKS BANIN">
     <meta property="og:title" content="DATA UKS SANTRI BANIN">
     <meta property="og:description" content="Sistem Monitoring Kesehatan & Absensi Petugas UKS">
+    <meta property="og:image" content="./icon-512.png">
     <meta property="og:type" content="website">
 
     <!-- Preconnect CDN untuk mempercepat loading awal -->
@@ -96,10 +97,11 @@
         }
 
         .logo-uks {
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
-            object-fit: cover;
+            width: 40px;
+            height: 40px;
+            border-radius: 0;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
         }
 
         .app-title {
@@ -1047,11 +1049,11 @@
     <nav class="navbar navbar-expand navbar-app sticky-top py-2 px-3 no-print">
         <div class="container-fluid p-0 flex-nowrap">
             <div class="d-flex align-items-center overflow-hidden" style="max-width: 65%;">
-                <img src="https://placehold.co/100x100/2c3e50/ffffff?text=UKS" id="navLogo"
-                    class="logo-uks me-2 shadow-sm flex-shrink-0"
-                    onerror="this.onerror=null;this.src='https://placehold.co/100x100/2c3e50/ffffff?text=UKS'">
+                <img src="./icon-192.png" id="navLogo"
+                    class="logo-uks me-2 flex-shrink-0"
+                    onerror="this.onerror=null;this.src='./icon-192.png'">
                 <div class="d-flex flex-column justify-content-center overflow-hidden">
-                    <div id="navAppName" class="app-title fs-6 lh-1 mb-1">UKS DIGITAL</div>
+                    <div id="navAppName" class="app-title fs-6 lh-1 mb-1">UKS BANIN</div>
                     <small class="text-dark opacity-75 lh-1"
                         style="font-size: 9px; font-weight: 600; white-space: nowrap;">SISTEM MONITORING</small>
                 </div>
@@ -1705,8 +1707,7 @@
     <!-- Banner Install Aplikasi -->
     <div id="installBanner" class="install-banner no-print public-only">
         <div class="install-card">
-            <img id="bannerLogo" src="./icon-192.png"
-                class="rounded-4 shadow-sm border" style="width: 50px; height: 50px; object-fit: cover;" alt="App Logo">
+            <img id="bannerLogo" src="./icon-192.png" style="width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.14));" alt="App Logo">
             <div class="flex-grow-1">
                 <h6 class="fw-bold mb-0 text-dark" id="bannerAppName">App UKS_BANIN</h6>
                 <small class="text-muted d-block lh-sm" style="font-size: 0.7rem; margin-top: 2px;">Akses lebih cepat
@@ -2707,7 +2708,7 @@
                             <div class="kartu-preview-stage mb-3">
                                 <div id="kartuIdCardPreview" class="kartu-id-card">
                                     <div class="kartu-id-header">
-                                        <img id="krtCardLogo" class="kartu-id-logo" src="https://placehold.co/100x100/2c3e50/ffffff?text=UKS" alt="Logo">
+                                        <img id="krtCardLogo" class="kartu-id-logo" src="./icon-192.png" alt="Logo">
                                         <div style="min-width: 0;">
                                             <div id="krtCardHeaderTitle" contenteditable="true"
                                                 style="font-size: 16px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.15;">UKS DIGITAL</div>
@@ -2837,6 +2838,39 @@
             return isGasIframeRuntime() || (!!GAS_API_URL && location.protocol !== 'file:');
         }
 
+        function getAdminSessionToken() {
+            try { return sessionStorage.getItem('uks_pro_token') || ''; } catch (e) { return ''; }
+        }
+
+        var _authExpiredNotifiedAt = 0;
+        function handleAdminSessionExpired() {
+            try {
+                sessionStorage.removeItem('uks_pro_sess');
+                sessionStorage.removeItem('uks_pro_token');
+            } catch (e) { }
+            user = null;
+            suratAssetsLoaded = false;
+            kartuSantriLoaded = false;
+            checkLoginState();
+            recalcStats();
+            renderTable();
+            var now = Date.now();
+            if (now - _authExpiredNotifiedAt > 4000) {
+                _authExpiredNotifiedAt = now;
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Sesi Admin Berakhir',
+                        text: 'Silakan login kembali untuk melanjutkan.',
+                        confirmButtonText: 'Login',
+                        confirmButtonColor: '#198754'
+                    }).then(function (r) {
+                        if (r.isConfirmed && bsModalLogin) bsModalLogin.show();
+                    });
+                }
+            }
+        }
+
         function gasRun(funcName) {
             var args = Array.prototype.slice.call(arguments, 1);
             if (isGasIframeRuntime()) {
@@ -2853,10 +2887,15 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 redirect: 'follow',
-                body: JSON.stringify({ action: funcName, args: args })
+                body: JSON.stringify({ action: funcName, args: args, token: getAdminSessionToken() })
             }).then(function (resp) {
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 return resp.json();
+            }).then(function (data) {
+                if (data && data.auth_expired && funcName !== 'loginUser' && funcName !== 'logoutSession') {
+                    handleAdminSessionExpired();
+                }
+                return data;
             });
         }
 
@@ -3031,10 +3070,15 @@
         }
 
         function logout() {
+            var tok = getAdminSessionToken();
+            if (tok && isRemoteBackendAvailable()) {
+                gasRun('logoutSession', tok).catch(function () { });
+            }
             user = null;
             suratAssetsLoaded = false;
             kartuSantriLoaded = false;
             sessionStorage.removeItem('uks_pro_sess');
+            sessionStorage.removeItem('uks_pro_token');
             activePage = 'dashboard';
             checkLoginState();
             if (typeof resetSantriFilters === 'function') {
@@ -4959,10 +5003,10 @@
         function applySettings() {
             var s = appData.settings;
             var name = s.admin_name || "Administrator";
-            var logoSrc = s.logo_url || "https://placehold.co/100x100/2c3e50/ffffff?text=UKS";
+            var logoSrc = s.logo_url || "./icon-192.png";
             var adminSrc = s.admin_foto || "https://placehold.co/100x100/27ae60/ffffff?text=ADM";
             var rText = s.running_text || "Selamat datang di UKS Digital. Mari jaga kebersihan dan kesehatan lingkungan kita bersama.";
-            var bannerApp = s.app_name || "UKS DIGITAL";
+            var bannerApp = s.app_name || "UKS BANIN";
 
             var zTitle = s.zero_state_title || "Alhamdulillah untuk sementara ini tidak ada yang sakit";
             var zSub = s.zero_state_sub || "UKS siap membantu kapan saja 😊";
@@ -4981,7 +5025,7 @@
             document.getElementById('prevEditLogo').src = logoSrc;
 
             var bannerLogoEl = document.getElementById('bannerLogo');
-            if (bannerLogoEl) bannerLogoEl.src = logoSrc;
+            if (bannerLogoEl) bannerLogoEl.src = "./icon-192.png";
 
             ['displayAdminName', 'setAdminName'].forEach(id => { var el = document.getElementById(id); if (el) (el.tagName === 'INPUT' ? el.value = name : el.innerText = name); });
             ['navAdminFoto', 'pubAdminFoto', 'prevEditAdmin'].forEach(id => { var el = document.getElementById(id); if (el) el.src = adminSrc; });
@@ -5018,16 +5062,17 @@
             if (!isRemoteBackendAvailable()) {
                 setTimeout(function () {
                     hideFullPageLoading();
-                    if (u === 'uksbanin' && p === '1233') {
-                        user = { username: 'uksbanin', nama: 'Petugas UKS', role: 'Admin' };
+                    if (u && p) {
+                        user = { username: u, nama: 'Petugas UKS (Simulasi)', role: 'Admin' };
                         sessionStorage.setItem('uks_pro_sess', JSON.stringify(user));
+                        sessionStorage.setItem('uks_pro_token', 'SIM-LOCAL-TOKEN');
                         localStorage.setItem('uks_saved_user', u);
                         document.getElementById('uPass').value = '';
                         bsModalLogin.hide(); checkLoginState(); recalcStats(); renderTable();
                     } else {
-                        Swal.fire('Gagal', 'Password salah!', 'error');
+                        Swal.fire('Gagal', 'Username dan Password wajib diisi!', 'error');
                     }
-                }, 800);
+                }, 400);
             } else {
                 gasRun('loginUser', { username: u, password: p })
                     .then(function (res) {
@@ -5035,6 +5080,7 @@
                         if (res.success) {
                             user = res.user;
                             sessionStorage.setItem('uks_pro_sess', JSON.stringify(user));
+                            if (res.token) sessionStorage.setItem('uks_pro_token', res.token);
                             localStorage.setItem('uks_saved_user', u);
                             document.getElementById('uPass').value = '';
                             bsModalLogin.hide(); checkLoginState(); recalcStats(); renderTable();
@@ -5046,6 +5092,12 @@
 
         function checkLoginState() {
             var s = sessionStorage.getItem('uks_pro_sess');
+            var tok = getAdminSessionToken();
+            // Jika berjalan via API GitHub Pages namun sesi lama belum memiliki kunci sesi, minta login ulang 1x
+            if (s && !isGasIframeRuntime() && isRemoteBackendAvailable() && !tok) {
+                sessionStorage.removeItem('uks_pro_sess');
+                s = null;
+            }
             var savedUser = localStorage.getItem('uks_saved_user');
             if (savedUser) {
                 var elU = document.getElementById('uName');
@@ -5299,9 +5351,8 @@
                     if (!isRemoteBackendAvailable()) {
                         return new Promise(resolve => {
                             setTimeout(() => {
-                                if (pass === '1233') resolve({ success: true, message: 'Data berhasil direset (Simulasi)' });
-                                else { Swal.showValidationMessage('Password salah!'); resolve(null); }
-                            }, 1000);
+                                resolve({ success: true, message: 'Data berhasil direset (Simulasi)' });
+                            }, 600);
                         });
                     } else {
                         return gasRun('resetAndArchiveData', user.username, pass).then(res => {
@@ -7576,8 +7627,8 @@
                 var s = appData.settings || {};
                 var logoEl = document.getElementById('krtCardLogo');
                 var titleEl = document.getElementById('krtCardHeaderTitle');
-                if (logoEl) logoEl.src = s.logo_url || 'https://placehold.co/100x100/2c3e50/ffffff?text=UKS';
-                if (titleEl) titleEl.innerText = s.app_name || 'UKS DIGITAL';
+                if (logoEl) logoEl.src = s.logo_url || './icon-192.png';
+                if (titleEl) titleEl.innerText = s.app_name || 'UKS BANIN';
 
                 switchKartuMode(targetMode, focusName);
                 if (bsModalKartu) bsModalKartu.show();
