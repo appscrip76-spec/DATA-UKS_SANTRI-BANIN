@@ -2780,7 +2780,7 @@
             croppieCss: 'https://cdnjs.cloudflare.com/ajax/libs/croppie/2.6.5/croppie.min.css',
             croppieJs: 'https://cdnjs.cloudflare.com/ajax/libs/croppie/2.6.5/croppie.min.js',
             fontAmiri: 'https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=swap',
-            html5Qrcode: 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+            html5Qrcode: 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
             qrcodejs: 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
         };
         var _lazyAssetPromises = {};
@@ -3023,6 +3023,9 @@
             if (navEl) {
                 var tabTrigger = new bootstrap.Tab(navEl);
                 tabTrigger.show();
+            }
+            if (pageName === 'absen' && typeof pushBackNavLayer === 'function') {
+                pushBackNavLayer('tab-absen');
             }
             if (typeof loadPageData === 'function') loadPageData(pageName);
         }
@@ -3771,7 +3774,107 @@
 
             fetchAllData(hasValidCache);
             showInstallBanner();
+            initMobileBackNavigation();
         });
+
+        // --- NAVIGASI TOMBOL BACK HP (KEMBALI KE TAMPILAN SEBELUMNYA, TIDAK LANGSUNG KELUAR) ---
+        var _lastBackExitTap = 0;
+
+        function pushBackNavLayer(tag) {
+            try {
+                if (isGasIframeRuntime()) return;
+                history.pushState({ uksAppLayer: tag || 'layer', ts: Date.now() }, '');
+            } catch (e) { }
+        }
+
+        function initMobileBackNavigation() {
+            if (isGasIframeRuntime()) return;
+            try {
+                history.replaceState({ uksAppRoot: true }, '');
+                history.pushState({ uksAppGuard: true }, '');
+            } catch (e) { }
+
+            // Setiap modal dibuka, catat di history agar tombol Back HP menutup modal tersebut
+            ['modalLogin', 'modalSettings', 'modalAbsen', 'modalInput', 'modalSurat', 'modalKartuUks', 'modalScanKartu'].forEach(function (mId) {
+                var el = document.getElementById(mId);
+                if (el) {
+                    el.addEventListener('shown.bs.modal', function () {
+                        pushBackNavLayer(mId);
+                    });
+                }
+            });
+
+            window.addEventListener('popstate', function () {
+                // 1. Jika ada popup SweetAlert terbuka -> tutup popup
+                if (typeof Swal !== 'undefined' && Swal.isVisible()) {
+                    Swal.close();
+                    pushBackNavLayer('guard');
+                    return;
+                }
+
+                // 2. Jika layar Crop Foto terbuka -> tutup Crop
+                var cropEl = document.getElementById('cropOverlayModal');
+                if (cropEl && cropEl.classList.contains('show')) {
+                    closeCropModal();
+                    pushBackNavLayer('guard');
+                    return;
+                }
+
+                // 3. Jika ada Modal terbuka -> tutup modal paling atas
+                var modalStack = [
+                    { id: 'modalScanKartu', inst: bsModalScan },
+                    { id: 'modalKartuUks', inst: bsModalKartu },
+                    { id: 'modalSurat', inst: bsModalSurat },
+                    { id: 'modalInput', inst: bsModalInput },
+                    { id: 'modalAbsen', inst: bsModalAbsen },
+                    { id: 'modalSettings', inst: bsModalSettings },
+                    { id: 'modalLogin', inst: bsModalLogin }
+                ];
+                for (var i = 0; i < modalStack.length; i++) {
+                    var mEl = document.getElementById(modalStack[i].id);
+                    if (mEl && mEl.classList.contains('show') && modalStack[i].inst) {
+                        modalStack[i].inst.hide();
+                        pushBackNavLayer('guard');
+                        return;
+                    }
+                }
+
+                // 4. Jika sedang di tab Absen Petugas -> kembali ke tab Data Santri
+                if (activePage === 'absen') {
+                    var tabDataBtn = document.getElementById('pills-data-tab');
+                    showPage('dashboard', tabDataBtn);
+                    pushBackNavLayer('guard');
+                    return;
+                }
+
+                // 5. Jika sedang memfilter / mencari di Data Santri -> reset kembali ke tampilan Hari Ini
+                if (santriFilterState && (santriFilterState.mode !== 'today' || santriFilterState.search || santriFilterState.statusGroup)) {
+                    resetSantriFilters();
+                    pushBackNavLayer('guard');
+                    return;
+                }
+
+                // 6. Sudah di halaman utama: tekan Back 2x dalam 2 detik untuk keluar aplikasi
+                var now = Date.now();
+                if (now - _lastBackExitTap < 2200) {
+                    // Izinkan keluar aplikasi pada tekanan kedua
+                    return;
+                }
+                _lastBackExitTap = now;
+                pushBackNavLayer('guard');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Tekan kembali sekali lagi untuk keluar',
+                        toast: true,
+                        position: 'bottom',
+                        showConfirmButton: false,
+                        timer: 1800,
+                        background: '#1e293b',
+                        color: '#ffffff'
+                    });
+                }
+            });
+        }
 
         function getAvatarUrl(name) { return "https://placehold.co/100x100/2c3e50/ffffff?text=" + (name ? name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'UKS'); }
 
@@ -5065,6 +5168,7 @@
             if (cropper) { cropper.destroy(); cropper = null; }
             stage.innerHTML = '<div class="py-5 text-center text-muted small"><div class="spinner-border spinner-border-sm text-success me-2"></div>Memuat editor crop...</div>';
             overlay.classList.add('show');
+            if (typeof pushBackNavLayer === 'function') pushBackNavLayer('cropOverlay');
 
             var croppieReady = (typeof Croppie !== 'undefined')
                 ? Promise.resolve()
@@ -5588,9 +5692,15 @@
             // Tunggu 2.5 detik setelah dashboard tenang agar tidak mengganggu kecepatan buka halaman awal
             _suratPrewarmTimer = setTimeout(function () {
                 _suratPrewarmTimer = null;
-                if (!user || suratAssetsLoaded || _suratAssetsPromise) return;
-                loadSuratAssetsFromLocalCache();
-                syncSuratAssetsInBackground(false);
+                if (!user) return;
+                if (!suratAssetsLoaded && !_suratAssetsPromise) {
+                    loadSuratAssetsFromLocalCache();
+                    syncSuratAssetsInBackground(false);
+                }
+                // Sekaligus siapkan data Kartu & library Scanner QR diam-diam agar klik Scan langsung INSTAN
+                if (typeof prewarmScannerAndKartu === 'function') {
+                    prewarmScannerAndKartu();
+                }
             }, 2500);
         }
 
@@ -6875,6 +6985,7 @@
                     updated_at: getLocalISOString()
                 });
             }
+            if (typeof saveKartuToLocalCache === 'function') saveKartuToLocalCache();
         }
 
         function upsertLocalKartuPetugas(payload) {
@@ -6907,6 +7018,34 @@
                     updated_at: getLocalISOString()
                 });
             }
+            if (typeof saveKartuToLocalCache === 'function') saveKartuToLocalCache();
+        }
+
+        var KARTU_CACHE_KEY = 'uks_kartu_cache_v1';
+        var _kartuFetchPromise = null;
+
+        function loadKartuFromLocalCache() {
+            try {
+                var raw = localStorage.getItem(KARTU_CACHE_KEY);
+                if (!raw) return false;
+                var parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return false;
+                if (Array.isArray(parsed.kartu_santri)) appData.kartu_santri = parsed.kartu_santri;
+                if (Array.isArray(parsed.kartu_petugas)) appData.kartu_petugas = parsed.kartu_petugas;
+                return (appData.kartu_santri.length > 0 || appData.kartu_petugas.length > 0);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveKartuToLocalCache() {
+            try {
+                localStorage.setItem(KARTU_CACHE_KEY, JSON.stringify({
+                    kartu_santri: appData.kartu_santri || [],
+                    kartu_petugas: appData.kartu_petugas || [],
+                    ts: Date.now()
+                }));
+            } catch (e) { }
         }
 
         function ensureKartuSantriLoaded() {
@@ -6917,16 +7056,32 @@
                 kartuSantriLoaded = true;
                 return Promise.resolve();
             }
-            return gasRun('loadKartuSantri').then(function (res) {
+            if (_kartuFetchPromise) return _kartuFetchPromise;
+            _kartuFetchPromise = gasRun('loadKartuSantri').then(function (res) {
+                _kartuFetchPromise = null;
                 if (res && res.success) {
                     appData.kartu_santri = res.kartu_santri || [];
                     appData.kartu_petugas = res.kartu_petugas || [];
                     kartuSantriLoaded = true;
+                    saveKartuToLocalCache();
                 }
             }).catch(function () {
+                _kartuFetchPromise = null;
                 buildLocalKartuFromRowsIfSim();
                 buildLocalKartuPetugasIfSim();
             });
+            return _kartuFetchPromise;
+        }
+
+        function prewarmScannerAndKartu() {
+            if (!user) return;
+            loadKartuFromLocalCache();
+            if (!kartuSantriLoaded && isRemoteBackendAvailable()) {
+                ensureKartuSantriLoaded();
+            }
+            if (typeof Html5Qrcode === 'undefined') {
+                ensureScript(LAZY_ASSETS.html5Qrcode).catch(function () { });
+            }
         }
 
         // --- AUTO-ABSEN SCAN QR KARTU PETUGAS (PTG) ---
@@ -7085,33 +7240,36 @@
             }
             scanLockBusy = false;
 
-            // Jika berjalan di dalam pembungkus GitHub Pages yang mendukung bridge Live Camera
+            // Muat cache data kartu seketika + sinkronkan di latar belakang tanpa memblokir kamera
+            if (!kartuSantriLoaded) {
+                loadKartuFromLocalCache();
+                ensureKartuSantriLoaded();
+            }
+
+            // Jika berjalan di dalam pembungkus GitHub Pages lama yang memakai bridge Live Camera
             if (hasTopScannerBridge && window.top && window.top !== window) {
-                showFullPageLoading('MENYIAPKAN DATA KARTU...');
-                ensureKartuSantriLoaded().then(function () {
-                    hideFullPageLoading();
-                    window.top.postMessage({ type: 'UKS_OPEN_SCANNER' }, '*');
-                }).catch(function () {
-                    hideFullPageLoading();
-                    window.top.postMessage({ type: 'UKS_OPEN_SCANNER' }, '*');
-                });
+                window.top.postMessage({ type: 'UKS_OPEN_SCANNER' }, '*');
                 return;
             }
 
-            showFullPageLoading('MENYIAPKAN SCANNER KARTU...');
-            Promise.all([
-                ensureKartuSantriLoaded(),
-                (typeof Html5Qrcode !== 'undefined') ? Promise.resolve() : ensureScript(LAZY_ASSETS.html5Qrcode)
-            ]).then(function () {
-                hideFullPageLoading();
-                if (bsModalScan) bsModalScan.show();
-            }).catch(function (err) {
-                hideFullPageLoading();
-                // Tetap buka modal agar scanner USB/Bluetooth & input kode tetap jalan walau offline
-                if (bsModalScan) bsModalScan.show();
+            // Langsung buka modal Scanner SEDETIK ITU JUGA tanpa layar loading fullscreen!
+            if (bsModalScan) bsModalScan.show();
+
+            // Jika library kamera belum siap, muat di latar belakang lalu langsung nyalakan kamera otomatis
+            if (typeof Html5Qrcode === 'undefined') {
                 var st = document.getElementById('scanStatusText');
-                if (st) st.innerText = err.message || 'Kamera tidak tersedia, gunakan scanner USB/ketik kode.';
-            });
+                var box = document.getElementById('qrReaderBox');
+                if (st) st.innerText = 'Menyiapkan pemindai kamera...';
+                if (box) box.innerHTML = '<div class="text-white-50 text-center p-4 small"><div class="spinner-border spinner-border-sm text-success mb-2"></div><br>Menyalakan kamera...</div>';
+                ensureScript(LAZY_ASSETS.html5Qrcode).then(function () {
+                    var modalEl = document.getElementById('modalScanKartu');
+                    if (modalEl && modalEl.classList.contains('show')) {
+                        startLiveScanner();
+                    }
+                }).catch(function (err) {
+                    if (st) st.innerText = (err && err.message) || 'Kamera tidak tersedia, gunakan scanner USB/ketik kode.';
+                });
+            }
         }
 
         function stopLiveScanner() {
