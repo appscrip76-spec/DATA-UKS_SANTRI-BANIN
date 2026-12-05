@@ -2129,13 +2129,13 @@
 
                         <hr class="my-4 border-danger opacity-25">
                         <h6 class="fw-bold text-danger mb-3 small"><i
-                                class="bi bi-exclamation-triangle-fill me-2"></i>Zona Berbahaya (Reset Ajaran Baru)</h6>
+                                class="bi bi-exclamation-triangle-fill me-2"></i>Zona Berbahaya (Khusus Ganti Tahun Ajaran)</h6>
                         <div
                             class="mb-4 p-3 bg-danger bg-opacity-10 border border-danger border-opacity-25 rounded-3 text-center">
-                            <small class="text-dark d-block mb-3 fw-semibold">Fitur ini akan mengarsipkan semua data
-                                saat ini ke sheet baru, lalu mengosongkan tabel utama.</small>
+                            <small class="text-dark d-block mb-2 fw-semibold">Fitur ini mengarsipkan seluruh data ke sheet baru lalu mengosongkan tabel utama. <b>Memerlukan Kode Rahasia Khusus Kepala UKS.</b></small>
+                            <small class="text-success d-block mb-3 fw-semibold" style="font-size: 0.72rem;"><i class="bi bi-lightning-charge-fill me-1"></i>Aplikasi kini sudah ringan (Lazy Photo) — tidak perlu sering diarsipkan, cukup 1x setahun.</small>
                             <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold shadow-sm px-4"
-                                onclick="handleResetData()">ARSIP & RESET DATA</button>
+                                onclick="handleResetData()"><i class="bi bi-shield-lock-fill me-1"></i>ARSIP &amp; RESET DATA</button>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold shadow-sm">SIMPAN
@@ -5460,16 +5460,24 @@
             }
         }
 
-        // --- FITUR RESET & ARSIP DATA ---
+        // --- FITUR RESET & ARSIP DATA (WAJIB KETIK "RESET" + KODE RAHASIA KHUSUS KEPALA UKS) ---
         function handleResetData() {
             if (!user || user.role !== 'Admin') return;
             bsModalSettings.hide();
 
             Swal.fire({
-                title: 'Reset Tahun Ajaran?',
-                html: '<small class="text-muted">Semua data akan diarsipkan dan tabel utama akan dikosongkan.<br><br><b>Masukkan password Admin untuk konfirmasi:</b></small>',
-                input: 'password',
-                inputAttributes: { autocapitalize: 'off', placeholder: 'Password...' },
+                title: 'Reset Tahun Ajaran Baru?',
+                html:
+                    '<small class="text-muted d-block mb-3">Seluruh data akan dipindahkan ke sheet arsip dan tabel utama dikosongkan.<br>' +
+                    '<span class="text-success fw-semibold">Catatan: Aplikasi sudah ringan — cukup dilakukan 1x setahun.</span></small>' +
+                    '<div class="text-start mb-2">' +
+                    '<label class="small fw-bold text-danger mb-1">1. Ketik kata <span class="badge bg-danger">RESET</span> untuk konfirmasi:</label>' +
+                    '<input id="swResetConfirmWord" type="text" class="form-control form-control-sm text-center fw-bold" placeholder="Ketik RESET" autocomplete="off">' +
+                    '</div>' +
+                    '<div class="text-start">' +
+                    '<label class="small fw-bold text-dark mb-1">2. Masukkan Kode Rahasia Khusus Reset:</label>' +
+                    '<input id="swResetSecretCode" type="password" class="form-control form-control-sm text-center" placeholder="Kode Rahasia (bukan password login)" autocomplete="off">' +
+                    '</div>',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#d33',
@@ -5477,9 +5485,15 @@
                 confirmButtonText: 'Ya, Arsipkan & Reset!',
                 cancelButtonText: 'Batal',
                 showLoaderOnConfirm: true,
-                preConfirm: (pass) => {
-                    if (!pass) {
-                        Swal.showValidationMessage('Password wajib diisi!');
+                preConfirm: () => {
+                    var word = (document.getElementById('swResetConfirmWord')?.value || '').trim();
+                    var secretCode = (document.getElementById('swResetSecretCode')?.value || '').trim();
+                    if (word !== 'RESET') {
+                        Swal.showValidationMessage('Ketik kata RESET (huruf besar semua) pada kolom pertama!');
+                        return false;
+                    }
+                    if (!secretCode) {
+                        Swal.showValidationMessage('Kode Rahasia Khusus Reset wajib diisi!');
                         return false;
                     }
                     if (!isRemoteBackendAvailable()) {
@@ -5489,7 +5503,7 @@
                             }, 600);
                         });
                     } else {
-                        return gasRun('resetAndArchiveData', user.username, pass).then(res => {
+                        return gasRun('resetAndArchiveData', user.username, secretCode).then(res => {
                             if (!res.success) Swal.showValidationMessage(res.message);
                             return res;
                         }).catch(error => { Swal.showValidationMessage(`Error: ${error}`); });
